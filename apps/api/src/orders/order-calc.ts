@@ -30,12 +30,20 @@ export function lineTotalKopecks(quantity: number, unitPriceKopecks: number): nu
   return Math.round(quantity * unitPriceKopecks);
 }
 
-/** Оплата выводится из счетов: аннулированные счета не учитываются. */
-export function derivePaymentStatus(invoices: readonly CalcInvoice[]): PaymentStatus {
+/**
+ * Оплата заявки выводится из счетов; аннулированные не учитываются.
+ * Это статус всей заявки, а не отдельного счёта: пока часть позиций подбирается, оплаченный счёт покрывает
+ * не весь заказ, и «оплачено» обещало бы лишнее — на оставшиеся позиции ещё будет счёт.
+ */
+export function derivePaymentStatus(
+  invoices: readonly CalcInvoice[],
+  items: readonly Pick<CalcItem, 'status'>[],
+): PaymentStatus {
   const hasPaid = invoices.some((invoice) => invoice.status === 'paid');
   const hasUnpaid = invoices.some((invoice) => invoice.status === 'issued');
+  const hasPending = items.some((item) => item.status === 'pending');
 
-  if (hasPaid && hasUnpaid) return 'partially_paid';
+  if (hasPaid && (hasUnpaid || hasPending)) return 'partially_paid';
   if (hasPaid) return 'paid';
   if (hasUnpaid) return 'awaiting_payment';
   return 'not_invoiced';

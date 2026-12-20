@@ -67,7 +67,7 @@ function order(status: OrderStatus, items: OrderItem[], invoices: Invoice[], his
     number: '853933',
     status,
     paymentStatus:
-      paid.length && unpaid.length ? 'partially_paid' : paid.length ? 'paid' : unpaid.length ? 'awaiting_payment' : 'not_invoiced',
+      paid.length && (unpaid.length || pendingCount) ? 'partially_paid' : paid.length ? 'paid' : unpaid.length ? 'awaiting_payment' : 'not_invoiced',
     currency: 'RUB',
     receivedAt: at(18),
     updatedAt: at(22),
@@ -111,6 +111,12 @@ const states = {
     ['received', 'matching'],
   ),
   offerPartial: order('offer_partial', nineAndPending, [invoice(1, range(1, 9))], ['received', 'matching', 'offer_partial']),
+  partialPaid: order(
+    'offer_partial',
+    nineAndPending,
+    [invoice(1, range(1, 9), { status: 'paid', paidAt: at(21) })],
+    ['received', 'matching', 'offer_partial'],
+  ),
   offerReady: order(
     'offer_ready',
     allTen,
@@ -215,9 +221,7 @@ describe('этапы обработки', () => {
 describe('нужно ли действие покупателя', () => {
   it('пока идёт работа, от покупателя ничего не требуется', () => {
     for (const state of [states.received, states.matching, states.paid, states.shipped, states.completed]) {
-      const { action } = view(state);
-      expect(action.kind).toBe('none');
-      expect(action.invoice).toBeNull();
+      expect(view(state).action.kind).toBe('none');
     }
     expect(view(states.matching).action.title).toBe('От вас ничего не требуется');
   });
@@ -225,7 +229,6 @@ describe('нужно ли действие покупателя', () => {
   it('частичный счёт можно оплатить сразу, но это не обязательно', () => {
     const { action, now } = view(states.offerPartial);
     expect(action.kind).toBe('optional');
-    expect(action.invoice?.number).toBe('DEMO-853933');
     expect(plain(action.text)).toContain('В счёте DEMO-853933 на 9 000 ₽ — только подобранные позиции');
     expect(plain(now.text)).toBe(
       'Подобрано 9 из 10 позиций. Ещё 1 позицию подбираем — как только закончим, обновим предложение.',
@@ -243,8 +246,7 @@ describe('нужно ли действие покупателя', () => {
   it('после частичной оплаты просим только доплату', () => {
     const { action, payment } = view(states.surcharge);
     expect(action).toMatchObject({ kind: 'required', title: 'Требуется доплата' });
-    expect(action.invoice?.number).toBe('DEMO-853933-2');
-    expect(plain(action.text)).toContain('на 1 000 ₽');
+    expect(plain(action.text)).toContain('Оплатите счёт DEMO-853933-2 на 1 000 ₽');
     expect(plain(action.text)).toContain('Ранее оплачено 9 000 ₽');
     expect(payment.label).toBe('Оплачено частично');
   });
@@ -258,19 +260,33 @@ describe('обработка и оплата — отдельные статус
     ]);
   });
 
+  it('счёт оплачен, но часть позиций подбирается — заявка оплачена частично', () => {
+    const { payment, invoices, action, steps: stages } = view(states.partialPaid);
+    expect(payment).toEqual({ label: 'Оплачено частично', tone: 'warning' });
+    // Сам счёт при этом оплачен полностью, и от покупателя сейчас ничего не нужно.
+    expect(plain(invoices[0]?.status.label ?? '')).toBe('Оплачен 21 дек.');
+    expect(action).toMatchObject({
+      kind: 'none',
+      text: 'Подобранные позиции оплачены. Когда подберём оставшиеся, выставим на них отдельный счёт.',
+    });
+    expect(stages[3]?.caption).toBe('После полной оплаты');
+  });
+
   it('до счёта оплата так и называется — «счёт ещё не выставлен»', () => {
-    const { payment, paymentHint, invoices } = view(states.matching);
+    const { payment, invoices, action } = view(states.matching);
     expect(payment).toEqual({ label: 'Счёт ещё не выставлен', tone: 'neutral' });
     expect(invoices).toEqual([]);
-    expect(paymentHint).toContain('Счёт ещё не выставлен');
+    // Отдельного блока оплаты нет — о будущем счёте говорит плашка действия.
+    expect(action.text).toBe('Когда предложение будет готово, здесь появится счёт на оплату.');
   });
 
   it('отменённой заявке оплата не нужна', () => {
-    const { payment, paymentHint, now, action } = view(states.cancelled);
+    const { payment, invoices, now, action } = view(states.cancelled);
     expect(payment.label).toBe('Оплата не требуется');
-    expect(paymentHint).toBe('Счета по заявке аннулированы. Оплата не требуется.');
+    expect(invoices).toEqual([]);
     expect(now.text).toBe('Причина: Заявка больше не актуальна.');
     expect(action).toMatchObject({ kind: 'none', title: 'Оплата не требуется' });
+    expect(action.text).toContain('Счета по заявке аннулированы');
   });
 });
 
@@ -360,11 +376,44 @@ describe('счета', () => {
     ]);
   });
 
-  it('при доплате каждый счёт показывает свои позиции и статус', () => {
+  it('при доплате счёт к оплате идёт первым, и у каждого — свои позиции и статус', () => {
     const invoices = view(states.surcharge).invoices;
-    expect(invoices.map((entry) => plain(entry.status.label))).toEqual(['Оплачен 21 дек.', 'Ожидает оплаты']);
-    expect(invoices[0]?.notes).toEqual(['Позиция 10 входит в другой счёт.']);
-    expect(invoices[1]?.notes).toEqual(['Позиции 1–9 входят в другой счёт.']);
+    expect(invoices.map((entry) => [entry.invoice.number, plain(entry.status.label)])).toEqual([
+      ['DEMO-853933-2', 'Ожидает оплаты'],
+      ['DEMO-853933', 'Оплачен 21 дек.'],
+    ]);
+    expect(invoices[0]?.notes).toEqual(['Позиции 1–9 входят в другой счёт.']);
+    expect(invoices[1]?.notes).toEqual(['Позиция 10 входит в другой счёт.']);
+  });
+
+  it('оплаченный счёт остаётся в списке — его можно скачать и после оплаты', () => {
+    for (const state of [states.paid, states.shipped, states.completed]) {
+      const { invoices } = view(state);
+      expect(invoices.map((entry) => [entry.invoice.number, plain(entry.status.label)])).toEqual([
+        ['DEMO-853933-2', 'Оплачен 22 дек.'],
+      ]);
+    }
+    expect(view(states.completed).action.text).toBe('Счёт остаётся доступным для скачивания.');
+  });
+
+  it('статус на счёте: «оплачен» виден всегда, «ожидает оплаты» — только рядом с другим счётом', () => {
+    const shown = (state: Order) => view(state).invoices.map((entry) => entry.showStatus);
+    expect(shown(states.offerPartial)).toEqual([false]);
+    expect(shown(states.offerReady)).toEqual([false]);
+    expect(shown(states.paid)).toEqual([true]);
+    expect(shown(states.completed)).toEqual([true]);
+    expect(shown(states.surcharge)).toEqual([true, true]);
+  });
+
+  it('сводка «оплачено / к оплате» нужна, только когда счетов несколько', () => {
+    expect(view(states.surcharge).paymentSummary).toEqual({ paidKopecks: 900_000, dueKopecks: 100_000 });
+    expect(view(states.offerPartial).paymentSummary).toBeNull();
+    expect(view(states.paid).paymentSummary).toBeNull();
+  });
+
+  it('оговорка об учебном счёте появляется вместе со счётом', () => {
+    expect(view(states.offerPartial).invoiceDisclaimer).toBe('Учебный счёт. Не для реальных платежей.');
+    expect(view(states.matching).invoiceDisclaimer).toBeNull();
   });
 });
 

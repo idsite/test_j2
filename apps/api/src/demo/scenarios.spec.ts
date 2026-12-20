@@ -13,7 +13,7 @@ const summary = (key: ScenarioKey) => {
   const totals = computeTotals(scenario.status, scenario.items, scenario.invoices);
   return {
     status: scenario.status,
-    payment: derivePaymentStatus(scenario.invoices),
+    payment: derivePaymentStatus(scenario.invoices, scenario.items),
     priced: `${totals.pricedCount}/${totals.totalCount}`,
     total: totals.pricedTotalKopecks,
     final: totals.isFinal,

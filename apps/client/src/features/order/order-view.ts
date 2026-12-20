@@ -31,13 +31,17 @@ export interface ActionView {
   kind: 'required' | 'optional' | 'none';
   title: string;
   text: string;
-  /** Счёт, который предлагаем скачать прямо из этого блока. */
-  invoice: Invoice | null;
 }
 
+/** Счёт в блоке состояния заявки: его показываем под текстом о том, что делать. */
 export interface InvoiceView {
   invoice: Invoice;
   status: StatusBadge;
+  /**
+   * Показывать ли статус на самом счёте. «Оплачен» — всегда: по блоку должно быть видно, что платить не нужно.
+   * «Ожидает оплаты» — только рядом с другим счётом: у единственного это уже сказано в шапке и в тексте действия.
+   */
+  showStatus: boolean;
   /** «9 позиций: 1–9». */
   coverage: string;
   /** Пояснения: что не вошло в счёт и какой счёт он заменил. */
@@ -78,9 +82,12 @@ export interface OrderView {
   now: { title: string; text: string };
   action: ActionView;
   steps: StepperStep[];
+  /** Все действующие счета: неоплаченный и уже оплаченные. Пусто — счёт ещё не выставлен или аннулирован. */
   invoices: InvoiceView[];
-  /** Пояснение в блоке оплаты, когда счетов нет. */
-  paymentHint: string | null;
+  /** Сколько оплачено и сколько осталось — когда счетов несколько. */
+  paymentSummary: { paidKopecks: number; dueKopecks: number } | null;
+  /** Оговорка к счетам: в прототипе — что счёт учебный. */
+  invoiceDisclaimer: string | null;
   items: ItemsView;
   totals: TotalsView;
 }
@@ -147,7 +154,10 @@ function buildSteps(order: Order, day: (iso: string) => string): StepperStep[] {
   const captionForUpcoming = (key: StageKey): string | null => {
     if (cancelled) return null;
     if (key === 'offer') return 'После подбора';
-    if (key === 'delivery') return order.paymentStatus === 'paid' ? 'Следующий шаг' : 'После оплаты';
+    if (key === 'delivery') {
+      if (order.paymentStatus === 'paid') return 'Следующий шаг';
+      return order.paymentStatus === 'partially_paid' ? 'После полной оплаты' : 'После оплаты';
+    }
     return null;
   };
 
@@ -188,7 +198,7 @@ function describe(order: Order): Pick<OrderView, 'now' | 'action'> {
   const unpaid = order.invoices.find((invoice) => invoice.status === 'issued') ?? null;
   const due = unpaid ? formatMoney(unpaid.totalKopecks) : '';
 
-  const nothing = (text: string, title = NOTHING_REQUIRED): ActionView => ({ kind: 'none', title, text, invoice: null });
+  const nothing = (text: string, title = NOTHING_REQUIRED): ActionView => ({ kind: 'none', title, text });
 
   switch (order.status) {
     case 'received':
@@ -228,7 +238,6 @@ function describe(order: Order): Pick<OrderView, 'now' | 'action'> {
             kind: 'optional',
             title: 'Счёт можно оплатить уже сейчас',
             text: `В счёте ${unpaid.number} на ${due} — только подобранные позиции. Можно оплатить его сейчас: на оставшиеся выставим отдельный счёт. Или дождаться полного подбора — тогда счёт обновится.`,
-            invoice: unpaid,
           },
         };
       }
@@ -239,15 +248,14 @@ function describe(order: Order): Pick<OrderView, 'now' | 'action'> {
             kind: 'optional',
             title: 'Можно внести доплату',
             text: `Счёт ${unpaid.number} на ${due} выставлен на позиции, добавленные после оплаты. Оплатить его можно сейчас или после полного подбора.`,
-            invoice: unpaid,
           },
         };
       }
       return {
         now,
         action: nothing(
-          paymentStatus === 'paid'
-            ? 'Счёт оплачен. Когда подберём оставшиеся позиции, выставим на них отдельный счёт.'
+          paymentStatus === 'partially_paid'
+            ? 'Подобранные позиции оплачены. Когда подберём оставшиеся, выставим на них отдельный счёт.'
             : 'Счёт появится здесь, как только он будет выставлен.',
         ),
       };
@@ -269,7 +277,6 @@ function describe(order: Order): Pick<OrderView, 'now' | 'action'> {
             kind: 'required',
             title: 'Требуется доплата',
             text: `Оплатите счёт ${unpaid.number} на ${due}: он выставлен на позиции, добавленные после первой оплаты. Ранее оплачено ${formatMoney(totals.paidTotalKopecks)}.`,
-            invoice: unpaid,
           },
         };
       }
@@ -280,7 +287,6 @@ function describe(order: Order): Pick<OrderView, 'now' | 'action'> {
             kind: 'required',
             title: 'Требуется оплата',
             text: `Оплатите счёт ${unpaid.number} на ${due}. После оплаты передадим заказ в комплектацию.`,
-            invoice: unpaid,
           },
         };
       }
@@ -308,7 +314,7 @@ function describe(order: Order): Pick<OrderView, 'now' | 'action'> {
     case 'completed':
       return {
         now: { title: 'Заявка выполнена', text: 'Товары отгружены и получены. Спасибо за заказ!' },
-        action: nothing('Счёт остаётся доступным для скачивания в блоке «Оплата и счёт».', 'Заявка закрыта'),
+        action: nothing('Счёт остаётся доступным для скачивания.', 'Заявка закрыта'),
       };
 
     case 'cancelled':
@@ -362,6 +368,7 @@ function buildInvoice(invoice: Invoice, order: Order, date: (iso: string) => str
       label: paid && invoice.paidAt ? `Оплачен ${date(invoice.paidAt)}` : paid ? 'Оплачен' : 'Ожидает оплаты',
       tone: paid ? 'success' : 'warning',
     },
+    showStatus: paid || order.invoices.length > 1,
     coverage: `${countOf(invoice.itemPositions.length, POSITIONS)}: ${formatPositions(invoice.itemPositions)}`,
     notes,
   };
@@ -479,14 +486,10 @@ function buildTotals(order: Order): TotalsView {
 export function buildOrderView(order: Order, options: OrderViewOptions = {}): OrderView {
   const day = (iso: string): string => formatDate(iso, 'day', options.timeZone);
   const cancelled = order.status === 'cancelled';
-  const invoices = order.invoices.map((invoice) => buildInvoice(invoice, order, day));
-
-  let paymentHint: string | null = null;
-  if (invoices.length === 0) {
-    paymentHint = cancelled
-      ? 'Счета по заявке аннулированы. Оплата не требуется.'
-      : 'Счёт ещё не выставлен. Он появится здесь вместе с предложением — тогда его можно будет скачать.';
-  }
+  // Счёт, который ждёт оплаты, — первым: о нём говорит текст действия. Оплаченные — следом, по порядку выставления.
+  const invoices = [...order.invoices]
+    .sort((a, b) => Number(a.status === 'paid') - Number(b.status === 'paid'))
+    .map((invoice) => buildInvoice(invoice, order, day));
 
   return {
     process: ORDER_STATUS[order.status],
@@ -495,7 +498,11 @@ export function buildOrderView(order: Order, options: OrderViewOptions = {}): Or
     ...describe(order),
     steps: buildSteps(order, day),
     invoices,
-    paymentHint,
+    paymentSummary:
+      invoices.length > 1
+        ? { paidKopecks: order.totals.paidTotalKopecks, dueKopecks: order.totals.dueTotalKopecks }
+        : null,
+    invoiceDisclaimer: order.invoices.find((invoice) => invoice.isTraining)?.note ?? null,
     items: buildItems(order),
     totals: buildTotals(order),
   };

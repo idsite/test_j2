@@ -5,10 +5,8 @@ import { api } from '../api';
 import DemoPanel from '../features/demo/DemoPanel.vue';
 import ItemsList from '../features/order/components/ItemsList.vue';
 import OrderHeader from '../features/order/components/OrderHeader.vue';
+import OrderStatusCard from '../features/order/components/OrderStatusCard.vue';
 import PayerCard from '../features/order/components/PayerCard.vue';
-import PaymentCard from '../features/order/components/PaymentCard.vue';
-import ProcessStepper from '../features/order/components/ProcessStepper.vue';
-import StatusNow from '../features/order/components/StatusNow.vue';
 import { buildOrderView } from '../features/order/order-view';
 import { useOrder } from '../features/order/useOrder';
 
@@ -18,10 +16,6 @@ const { order, error, loading, refresh } = useOrder(toRef(props, 'number'));
 
 const view = computed(() => (order.value ? buildOrderView(order.value) : null));
 const invoiceUrl = (invoiceId: number): string => api.invoicePdfUrl(props.number, invoiceId);
-const actionInvoiceUrl = computed(() => {
-  const invoice = view.value?.action.invoice;
-  return invoice ? invoiceUrl(invoice.id) : null;
-});
 
 watchEffect(() => {
   document.title = view.value
@@ -60,24 +54,13 @@ watchEffect(() => {
         <OrderHeader :order="order" :view="view" />
 
         <!--
-          Телефон: одна колонка — статус, этапы, оплата, позиции, реквизиты.
-          Широкий экран (от 1280 px): слева статус, этапы и позиции; справа закреплены оплата и реквизиты.
+          Одна колонка на любом экране: состояние заявки (этапы, что делать, счёт), позиции с итогом,
+          реквизиты плательщика. Оплата не вынесена в отдельный блок — она в плашке действия.
         -->
-        <div class="mt-5 flex flex-col gap-4 sm:mt-6 xl:grid xl:grid-cols-[minmax(0,1fr)_21.5rem] xl:items-start xl:gap-6">
-          <div class="order-1 flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1 xl:gap-6">
-            <StatusNow :view="view" :cancelled="order.status === 'cancelled'" :invoice-url="actionInvoiceUrl" />
-            <ProcessStepper :steps="view.steps" />
-          </div>
-
-          <aside
-            class="contents xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:flex xl:flex-col xl:gap-6"
-            aria-label="Оплата и реквизиты"
-          >
-            <PaymentCard class="order-2" :order="order" :view="view" :invoice-url="invoiceUrl" />
-            <PayerCard class="order-4" :payer="order.payer" />
-          </aside>
-
-          <ItemsList class="order-3 min-w-0 xl:col-start-1 xl:row-start-2" :order="order" :view="view" />
+        <div class="mt-5 flex flex-col gap-4 sm:mt-6 lg:gap-6">
+          <OrderStatusCard :view="view" :cancelled="order.status === 'cancelled'" :invoice-url="invoiceUrl" />
+          <ItemsList :order="order" :view="view" />
+          <PayerCard :payer="order.payer" />
         </div>
       </template>
 
@@ -85,13 +68,10 @@ watchEffect(() => {
       <div v-else-if="loading" aria-busy="true" aria-label="Загружаем заявку">
         <UiSkeleton class="h-4 w-40" />
         <UiSkeleton class="mt-3 h-9 w-64" />
-        <div class="mt-6 flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_21.5rem] xl:gap-6">
-          <div class="flex flex-col gap-4 xl:gap-6">
-            <UiSkeleton class="h-48 rounded-2xl" />
-            <UiSkeleton class="h-32 rounded-2xl" />
-            <UiSkeleton class="h-96 rounded-2xl" />
-          </div>
-          <UiSkeleton class="h-72 rounded-2xl" />
+        <div class="mt-6 flex flex-col gap-4 lg:gap-6">
+          <UiSkeleton class="h-80 rounded-2xl" />
+          <UiSkeleton class="h-96 rounded-2xl" />
+          <UiSkeleton class="h-40 rounded-2xl" />
         </div>
       </div>
 

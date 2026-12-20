@@ -20,7 +20,7 @@ export function factsOf(order: OrderRecord): OrderFacts {
     status: order.status,
     matchedCount: order.items.filter((item) => item.status === 'matched').length,
     pendingCount: order.items.filter((item) => item.status === 'pending').length,
-    paymentStatus: derivePaymentStatus(order.invoices),
+    paymentStatus: derivePaymentStatus(order.invoices, order.items),
   };
 }
 
@@ -79,7 +79,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
   return {
     number: order.number,
     status: order.status,
-    paymentStatus: derivePaymentStatus(order.invoices),
+    paymentStatus: derivePaymentStatus(order.invoices, order.items),
     currency: order.currency,
     receivedAt: order.receivedAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
@@ -121,7 +121,7 @@ export function toAdminListItemDto(order: OrderRecord): AdminOrderListItemDto {
     number: order.number,
     payerName: order.customer.name,
     status: order.status,
-    paymentStatus: derivePaymentStatus(order.invoices),
+    paymentStatus: derivePaymentStatus(order.invoices, order.items),
     totalCount: totals.totalCount,
     pricedCount: totals.pricedCount,
     pendingCount: totals.pendingCount,

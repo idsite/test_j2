@@ -66,13 +66,13 @@ An order has three independent kinds of state. Do not merge them into one chain.
 | Axis | Where it lives |
 |---|---|
 | Order processing (`OrderStatus`) | stored on the order; changes only through allowed transitions |
-| Payment (`PaymentStatus`) | **never stored** — derived from invoices by `derivePaymentStatus` |
+| Payment (`PaymentStatus`) | **never stored** — derived by `derivePaymentStatus` from invoices and whether any item is still pending |
 | Line item (`ItemStatus`: `pending` / `matched` / `unavailable`) | stored on the item |
 
 - `apps/api/src/orders/order-status.machine.ts` is the single place that defines transitions, their conditions and the Russian refusal reasons (`decideAction`, `availableActions`). `order-calc.ts` computes totals, payment status and `isFinal`. Both are pure and unit-tested; change rules there, not in the service or the UI.
 - `orders.service.ts` performs every change through the private `mutate()` wrapper: one transaction, an `OrderEvent` log entry, `updatedAt` bump, and clearing `demoScenarioKey`. A refused action is a `409` with the reason.
 - `offer_partial ↔ offer_ready` switches automatically when the last pending item is resolved or an item is sent back to matching — there is no button for it.
-- **Invoice rule** (`syncInvoice`): an invoice is a snapshot of lines (`InvoiceLine`), not live data. The single unpaid invoice always covers every matched item not yet in a paid invoice; when the selection changes after the offer is published, the old unpaid invoice is voided and a new one issued in the same transaction (`DEMO-853933` → `DEMO-853933-2`). Paid invoices never change; items matched after payment get an additional invoice, which is what produces `partially_paid`.
+- **Invoice rule** (`syncInvoice`): an invoice is a snapshot of lines (`InvoiceLine`), not live data. The single unpaid invoice always covers every matched item not yet in a paid invoice; when the selection changes after the offer is published, the old unpaid invoice is voided and a new one issued in the same transaction (`DEMO-853933` → `DEMO-853933-2`). Paid invoices never change; items matched after payment get an additional invoice. `partially_paid` describes the whole order: a paid invoice plus either an unpaid one or items still pending — so a fully paid invoice can sit on a partially paid order.
 - `order.mapper.ts` builds two views of the same record: `toOrderDto` for the buyer (void invoices hidden) and `toAdminOrderDto` (adds the event log, `actions` with `allowed`/`reason`, `itemsEditable`, `lockedItemIds`).
 - Money is integer kopecks everywhere; quantity is `Decimal(12,3)`.
 

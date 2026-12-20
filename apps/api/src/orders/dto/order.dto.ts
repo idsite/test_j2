@@ -86,7 +86,7 @@ export class OrderDto {
   @ApiProperty({
     enum: PAYMENT_STATUSES,
     enumName: 'PaymentStatus',
-    description: 'Статус оплаты: выводится из счетов, от обработки не зависит.',
+    description: 'Статус оплаты всей заявки, выводится из счетов. partially_paid — есть оплаченный счёт, но часть заказа не оплачена: выставлен ещё один счёт или позиции ещё подбираются.',
   })
   paymentStatus: PaymentStatus;
   @ApiProperty() currency: string;

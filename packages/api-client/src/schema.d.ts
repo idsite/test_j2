@@ -205,7 +205,7 @@ export interface components {
          */
         OrderStatus: "received" | "matching" | "offer_partial" | "offer_ready" | "fulfillment" | "shipped" | "completed" | "cancelled";
         /**
-         * @description Статус оплаты: выводится из счетов, от обработки не зависит.
+         * @description Статус оплаты всей заявки, выводится из счетов. partially_paid — есть оплаченный счёт, но часть заказа не оплачена: выставлен ещё один счёт или позиции ещё подбираются.
          * @enum {string}
          */
         PaymentStatus: "not_invoiced" | "awaiting_payment" | "partially_paid" | "paid";
@@ -281,7 +281,7 @@ export interface components {
             number: string;
             /** @description Статус обработки заявки. */
             status: components["schemas"]["OrderStatus"];
-            /** @description Статус оплаты: выводится из счетов, от обработки не зависит. */
+            /** @description Статус оплаты всей заявки, выводится из счетов. partially_paid — есть оплаченный счёт, но часть заказа не оплачена: выставлен ещё один счёт или позиции ещё подбираются. */
             paymentStatus: components["schemas"]["PaymentStatus"];
             currency: string;
             /** Format: date-time */
@@ -333,7 +333,7 @@ export interface components {
             number: string;
             /** @description Статус обработки заявки. */
             status: components["schemas"]["OrderStatus"];
-            /** @description Статус оплаты: выводится из счетов, от обработки не зависит. */
+            /** @description Статус оплаты всей заявки, выводится из счетов. partially_paid — есть оплаченный счёт, но часть заказа не оплачена: выставлен ещё один счёт или позиции ещё подбираются. */
             paymentStatus: components["schemas"]["PaymentStatus"];
             currency: string;
             /** Format: date-time */

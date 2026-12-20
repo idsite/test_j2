@@ -8,16 +8,29 @@ const invoice = (status: CalcInvoice['status'], totalKopecks = 100): CalcInvoice
 
 describe('статус оплаты', () => {
   it('выводится из счетов', () => {
-    expect(derivePaymentStatus([])).toBe('not_invoiced');
-    expect(derivePaymentStatus([invoice('issued')])).toBe('awaiting_payment');
-    expect(derivePaymentStatus([invoice('paid')])).toBe('paid');
-    expect(derivePaymentStatus([invoice('paid'), invoice('issued')])).toBe('partially_paid');
+    const items = [matched(100)];
+    expect(derivePaymentStatus([], items)).toBe('not_invoiced');
+    expect(derivePaymentStatus([invoice('issued')], items)).toBe('awaiting_payment');
+    expect(derivePaymentStatus([invoice('paid')], items)).toBe('paid');
+    expect(derivePaymentStatus([invoice('paid'), invoice('issued')], items)).toBe('partially_paid');
+  });
+
+  it('пока позиции подбираются, заявка оплачена только частично, даже если все счета оплачены', () => {
+    expect(derivePaymentStatus([invoice('paid')], [matched(100), pending])).toBe('partially_paid');
+    // Подбор закончен: недоступная позиция в счёт не войдёт, платить больше не за что.
+    expect(derivePaymentStatus([invoice('paid')], [matched(100), unavailable])).toBe('paid');
+  });
+
+  it('позиция в подборе не меняет статус, пока оплаты не было', () => {
+    expect(derivePaymentStatus([], [pending])).toBe('not_invoiced');
+    expect(derivePaymentStatus([invoice('issued')], [matched(100), pending])).toBe('awaiting_payment');
   });
 
   it('не учитывает аннулированные счета', () => {
-    expect(derivePaymentStatus([invoice('void')])).toBe('not_invoiced');
-    expect(derivePaymentStatus([invoice('void'), invoice('issued')])).toBe('awaiting_payment');
-    expect(derivePaymentStatus([invoice('void'), invoice('paid')])).toBe('paid');
+    const items = [matched(100)];
+    expect(derivePaymentStatus([invoice('void')], items)).toBe('not_invoiced');
+    expect(derivePaymentStatus([invoice('void'), invoice('issued')], items)).toBe('awaiting_payment');
+    expect(derivePaymentStatus([invoice('void'), invoice('paid')], items)).toBe('paid');
   });
 });
 
