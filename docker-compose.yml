@@ -51,8 +51,9 @@ services:
       dockerfile: docker/web.Dockerfile
       args:
         APP: client
-        # Ссылка «Изменить вручную в админке» из демо-панели.
-        VITE_ADMIN_URL: http://localhost:8081
+    environment:
+      # Ссылка «Изменить вручную в админке» из демо-панели. Меняется в .env.
+      ADMIN_URL: ${ADMIN_URL:-http://localhost:8081}
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
@@ -65,8 +66,9 @@ services:
       dockerfile: docker/web.Dockerfile
       args:
         APP: admin
-        # Ссылка «Кабинет покупателя» из карточки заявки.
-        VITE_CLIENT_URL: http://localhost:8080
+    environment:
+      # Ссылка «Кабинет покупателя» из карточки заявки. Меняется в .env.
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
     ports:
       - "127.0.0.1:8081:80"
     depends_on:

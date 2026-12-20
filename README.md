@@ -27,7 +27,7 @@ docker compose up --build
 | Админка сотрудника | http://localhost:8081 |
 | API, Swagger | http://localhost:3000/api/docs |
 
-При старте API применяет миграции и, если база пуста, создаёт заявку из `materials/`. Остановить: `docker compose down`. Остановить и удалить базу: `docker compose down -v`.
+При старте API применяет миграции и, если база пуста, создаёт заявку из `materials/`. Ссылки между кабинетом и админкой задаются переменными `ADMIN_URL` и `CLIENT_URL` в `.env`; после изменения — `docker compose up -d`, пересборка не нужна. Остановить: `docker compose down`. Остановить и удалить базу: `docker compose down -v`.
 
 ### Для разработки
 
@@ -74,9 +74,14 @@ ADMIN_HOST=admin.example.ru
 ADMIN_HASH=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext 'замените-этот-пароль')
 ```
 
-**3. Создайте два файла настроек** в том же терминале. `docker-compose.override.yml` Compose подхватывает автоматически.
+**3. Создайте три файла настроек** в том же терминале. В `.env` — адреса, по которым кабинет и админка ссылаются друг на друга. `docker-compose.override.yml` Compose подхватывает автоматически.
 
 ```bash
+cat > .env <<EOF
+ADMIN_URL=https://$ADMIN_HOST
+CLIENT_URL=https://$CABINET_HOST
+EOF
+
 cat > Caddyfile <<EOF
 $CABINET_HOST {
 	# API админки доступен только через домен админки, под паролем.
@@ -103,14 +108,8 @@ services:
       DEMO_MODE: "true"
   client:
     restart: unless-stopped
-    build:
-      args:
-        VITE_ADMIN_URL: https://$ADMIN_HOST
   admin:
     restart: unless-stopped
-    build:
-      args:
-        VITE_CLIENT_URL: https://$CABINET_HOST
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped

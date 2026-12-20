@@ -24,14 +24,13 @@ COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps/${APP} apps/${APP}
 
-# Адреса соседнего приложения вшиваются в сборку (Vite подставляет VITE_* при компиляции).
-ARG VITE_ADMIN_URL
-ARG VITE_CLIENT_URL
-ENV VITE_ADMIN_URL=${VITE_ADMIN_URL} VITE_CLIENT_URL=${VITE_CLIENT_URL}
 RUN pnpm --filter "@cabinet/${APP}" build
 
 FROM nginx:stable-alpine AS runtime
 ARG APP
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# Адреса соседнего приложения задаются при запуске: entrypoint nginx подставляет
+# переменные *_URL в шаблон, поэтому для их смены пересборка не нужна.
+ENV ADMIN_URL="" CLIENT_URL="" NGINX_ENVSUBST_FILTER="^(ADMIN|CLIENT)_URL$"
+COPY docker/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/apps/${APP}/dist /usr/share/nginx/html
 EXPOSE 80

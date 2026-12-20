@@ -106,6 +106,7 @@ A line without an offer must never look free or broken: no `0 ₽`, dash or empt
 
 ## Things that will bite
 
+- **Links between the two frontends are runtime config**, not `VITE_*`: `/config.js` sets `window.__APP_CONFIG__`. In dev it is `apps/*/public/config.js`; in Docker nginx generates it from `ADMIN_URL` / `CLIENT_URL` (root `.env` → compose). `docker/nginx.conf` is therefore an envsubst template.
 - **API is ESM** (`"type": "module"`, `module: nodenext`): relative imports need the `.js` extension. Classes used for Nest DI or as DTOs must be value imports, not `import type` — `consistent-type-imports` is switched off for `apps/api` for this reason.
 - **Prisma 7**: the client is generated into `apps/api/src/generated/prisma` (gitignored; `dev`, `build` and `typecheck` regenerate it), uses the `@prisma/adapter-pg` driver adapter, and is configured in `prisma.config.ts`. Prisma no longer reads `.env` by itself — the root `.env` is loaded with `process.loadEnvFile` in `prisma.config.ts` and `src/config/env.ts`.
 - **Pinned versions**: `prisma` / `@prisma/client` / `@prisma/adapter-pg` are pinned to exactly `7.10.1` (npm's `latest` tag points at an 8.0 release candidate); TypeScript is `~6.0.3` because `@nestjs/cli` and `typescript-eslint` don't accept 7 yet; `packages/api-client` uses TypeScript 5.9 for `openapi-typescript`. Don't bump these in passing.
