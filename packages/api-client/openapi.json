@@ -1,0 +1,1157 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Проверка, что API и база данных доступны",
+        "tags": [
+          "Служебное"
+        ]
+      }
+    },
+    "/api/orders/{number}": {
+      "get": {
+        "operationId": "OrdersController_getOrder",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена"
+          }
+        },
+        "summary": "Заявка глазами покупателя",
+        "tags": [
+          "Кабинет покупателя"
+        ]
+      }
+    },
+    "/api/orders/{number}/invoices/{invoiceId}/pdf": {
+      "get": {
+        "operationId": "OrdersController_downloadInvoice",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF-файл счёта",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка или счёт не найдены"
+          }
+        },
+        "summary": "Скачать счёт в PDF",
+        "tags": [
+          "Кабинет покупателя"
+        ]
+      }
+    },
+    "/api/admin/orders": {
+      "get": {
+        "operationId": "AdminOrdersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminOrderListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Список заявок",
+        "tags": [
+          "Админка"
+        ]
+      }
+    },
+    "/api/admin/orders/{number}": {
+      "get": {
+        "operationId": "AdminOrdersController_get",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Заявка с журналом и доступными действиями",
+        "tags": [
+          "Админка"
+        ]
+      }
+    },
+    "/api/admin/orders/{number}/transitions": {
+      "post": {
+        "operationId": "AdminOrdersController_transition",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии заявки; причина — в поле message."
+          }
+        },
+        "summary": "Перевести заявку на следующий этап или отменить",
+        "tags": [
+          "Админка"
+        ]
+      }
+    },
+    "/api/admin/orders/{number}/offer": {
+      "post": {
+        "operationId": "AdminOrdersController_publishOffer",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии заявки; причина — в поле message."
+          }
+        },
+        "summary": "Отправить предложение покупателю и выставить счёт",
+        "tags": [
+          "Админка"
+        ]
+      }
+    },
+    "/api/admin/orders/{number}/items/{itemId}": {
+      "patch": {
+        "operationId": "AdminOrdersController_updateItem",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии заявки; причина — в поле message."
+          }
+        },
+        "summary": "Сохранить подбор по позиции",
+        "tags": [
+          "Админка"
+        ]
+      }
+    },
+    "/api/admin/orders/{number}/invoices/{invoiceId}/pay": {
+      "post": {
+        "operationId": "AdminOrdersController_payInvoice",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии заявки; причина — в поле message."
+          }
+        },
+        "summary": "Отметить счёт оплаченным",
+        "tags": [
+          "Админка"
+        ]
+      }
+    },
+    "/api/demo/scenarios": {
+      "get": {
+        "operationId": "DemoController_state",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoStateDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Демо-режим выключен (DEMO_MODE) или сценарий не существует"
+          }
+        },
+        "summary": "Список готовых состояний учебной заявки",
+        "tags": [
+          "Демо-сценарии"
+        ]
+      }
+    },
+    "/api/demo/scenarios/{key}/apply": {
+      "post": {
+        "operationId": "DemoController_apply",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/ScenarioKey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoStateDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Демо-режим выключен (DEMO_MODE) или сценарий не существует"
+          }
+        },
+        "summary": "Привести учебную заявку к выбранному состоянию",
+        "tags": [
+          "Демо-сценарии"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Кабинет клиента — API",
+    "description": "Заявка покупателя: статусы обработки и оплаты, позиции, счета. Учебный прототип.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "received",
+          "matching",
+          "offer_partial",
+          "offer_ready",
+          "fulfillment",
+          "shipped",
+          "completed",
+          "cancelled"
+        ],
+        "description": "Статус обработки заявки."
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": [
+          "not_invoiced",
+          "awaiting_payment",
+          "partially_paid",
+          "paid"
+        ],
+        "description": "Статус оплаты: выводится из счетов, от обработки не зависит."
+      },
+      "PayerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "inn": {
+            "type": "string"
+          },
+          "kpp": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "isFictional": {
+            "type": "boolean",
+            "description": "Реквизиты вымышленные (учебные данные)."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "inn",
+          "kpp",
+          "address",
+          "email",
+          "isFictional",
+          "note"
+        ]
+      },
+      "ItemStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "matched",
+          "unavailable"
+        ]
+      },
+      "OrderItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer",
+            "description": "Номер строки в заявке клиента."
+          },
+          "clientName": {
+            "type": "string",
+            "description": "Наименование из заявки клиента."
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemStatus"
+              }
+            ]
+          },
+          "supplierName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Предложенный товар поставщика."
+          },
+          "supplierSku": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitPriceKopecks": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Цена за единицу в копейках; null, пока позиция не подобрана."
+          },
+          "lineTotalKopecks": {
+            "type": "integer",
+            "nullable": true
+          },
+          "shippingEta": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "Комментарий, например причина, по которой товар недоступен."
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "clientName",
+          "quantity",
+          "unit",
+          "status",
+          "supplierName",
+          "supplierSku",
+          "unitPriceKopecks",
+          "lineTotalKopecks",
+          "shippingEta",
+          "note"
+        ]
+      },
+      "InvoiceStatus": {
+        "type": "string",
+        "enum": [
+          "issued",
+          "paid",
+          "void"
+        ]
+      },
+      "InvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvoiceStatus"
+              }
+            ]
+          },
+          "totalKopecks": {
+            "type": "integer"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "replacesNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "Номер счёта, который заменён этим."
+          },
+          "isTraining": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "itemPositions": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Номера позиций заявки, вошедших в счёт."
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "totalKopecks",
+          "issuedAt",
+          "paidAt",
+          "replacesNumber",
+          "isTraining",
+          "note",
+          "itemPositions"
+        ]
+      },
+      "TotalsDto": {
+        "type": "object",
+        "properties": {
+          "totalCount": {
+            "type": "integer"
+          },
+          "pricedCount": {
+            "type": "integer",
+            "description": "Сколько позиций подобрано и оценено."
+          },
+          "pendingCount": {
+            "type": "integer"
+          },
+          "unavailableCount": {
+            "type": "integer"
+          },
+          "pricedTotalKopecks": {
+            "type": "integer",
+            "description": "Сумма по подобранным позициям, копейки."
+          },
+          "paidTotalKopecks": {
+            "type": "integer"
+          },
+          "dueTotalKopecks": {
+            "type": "integer",
+            "description": "Сумма неоплаченных счетов, копейки."
+          },
+          "isFinal": {
+            "type": "boolean",
+            "description": "Итог окончательный: предложение отправлено и ни одна позиция не ждёт подбора."
+          }
+        },
+        "required": [
+          "totalCount",
+          "pricedCount",
+          "pendingCount",
+          "unavailableCount",
+          "pricedTotalKopecks",
+          "paidTotalKopecks",
+          "dueTotalKopecks",
+          "isFinal"
+        ]
+      },
+      "StatusHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ]
+      },
+      "OrderDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "description": "Статус обработки заявки.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "paymentStatus": {
+            "description": "Статус оплаты: выводится из счетов, от обработки не зависит.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "payer": {
+            "$ref": "#/components/schemas/PayerDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemDto"
+            }
+          },
+          "invoices": {
+            "description": "Действующие счета; аннулированные покупателю не показываем.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TotalsDto"
+          },
+          "history": {
+            "description": "Когда заявка переходила в каждый статус.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusHistoryEntryDto"
+            }
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "paymentStatus",
+          "currency",
+          "receivedAt",
+          "updatedAt",
+          "cancelReason",
+          "payer",
+          "items",
+          "invoices",
+          "totals",
+          "history"
+        ]
+      },
+      "AdminOrderListItemDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "paymentStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "totalCount": {
+            "type": "integer"
+          },
+          "pricedCount": {
+            "type": "integer"
+          },
+          "pendingCount": {
+            "type": "integer"
+          },
+          "pricedTotalKopecks": {
+            "type": "integer"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "number",
+          "payerName",
+          "status",
+          "paymentStatus",
+          "totalCount",
+          "pricedCount",
+          "pendingCount",
+          "pricedTotalKopecks",
+          "receivedAt",
+          "updatedAt"
+        ]
+      },
+      "EventKind": {
+        "type": "string",
+        "enum": [
+          "status_changed",
+          "item_matched",
+          "item_unavailable",
+          "item_reset",
+          "invoice_issued",
+          "invoice_voided",
+          "invoice_paid"
+        ]
+      },
+      "OrderEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EventKind"
+              }
+            ]
+          },
+          "status": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "message",
+          "at"
+        ]
+      },
+      "OrderAction": {
+        "type": "string",
+        "enum": [
+          "start_matching",
+          "publish_offer",
+          "start_fulfillment",
+          "ship",
+          "complete",
+          "cancel"
+        ]
+      },
+      "ActionAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderAction"
+              }
+            ]
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Почему действие сейчас недоступно."
+          }
+        },
+        "required": [
+          "action",
+          "allowed",
+          "reason"
+        ]
+      },
+      "AdminOrderDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "description": "Статус обработки заявки.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "paymentStatus": {
+            "description": "Статус оплаты: выводится из счетов, от обработки не зависит.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "payer": {
+            "$ref": "#/components/schemas/PayerDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemDto"
+            }
+          },
+          "invoices": {
+            "description": "Действующие счета; аннулированные покупателю не показываем.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TotalsDto"
+          },
+          "history": {
+            "description": "Когда заявка переходила в каждый статус.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusHistoryEntryDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderEventDto"
+            }
+          },
+          "actions": {
+            "description": "Действия текущего этапа с признаком доступности.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionAvailabilityDto"
+            }
+          },
+          "itemsEditable": {
+            "type": "boolean",
+            "description": "Можно ли сейчас менять подбор позиций."
+          },
+          "lockedItemIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Позиции из оплаченных счетов: их менять нельзя."
+          },
+          "demoScenarioKey": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "paymentStatus",
+          "currency",
+          "receivedAt",
+          "updatedAt",
+          "cancelReason",
+          "payer",
+          "items",
+          "invoices",
+          "totals",
+          "history",
+          "events",
+          "actions",
+          "itemsEditable",
+          "lockedItemIds",
+          "demoScenarioKey"
+        ]
+      },
+      "TransitionAction": {
+        "type": "string",
+        "enum": [
+          "start_matching",
+          "start_fulfillment",
+          "ship",
+          "complete",
+          "cancel"
+        ]
+      },
+      "TransitionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransitionAction"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Причина — обязательна для отмены.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "UpdateItemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "matched — подобран товар (нужны supplierName и unitPriceKopecks); unavailable — предложить не можем; pending — вернуть в подбор.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemStatus"
+              }
+            ]
+          },
+          "supplierName": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "supplierSku": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "unitPriceKopecks": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Цена за единицу в копейках."
+          },
+          "shippingEta": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ScenarioKey": {
+        "type": "string",
+        "enum": [
+          "received",
+          "matching",
+          "offer_partial",
+          "offer_ready",
+          "item_unavailable",
+          "paid",
+          "fulfillment",
+          "shipped",
+          "completed",
+          "cancelled"
+        ],
+        "description": "Последний применённый сценарий; null, если заявку после этого меняли вручную в админке."
+      },
+      "ScenarioDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioKey"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "description"
+        ]
+      },
+      "DemoStateDto": {
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string",
+            "description": "Номер учебной заявки, к которой применяются сценарии."
+          },
+          "activeKey": {
+            "nullable": true,
+            "description": "Последний применённый сценарий; null, если заявку после этого меняли вручную в админке.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioKey"
+              }
+            ]
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioDto"
+            }
+          }
+        },
+        "required": [
+          "orderNumber",
+          "activeKey",
+          "scenarios"
+        ]
+      }
+    }
+  }
+}

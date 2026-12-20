@@ -1,0 +1,144 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Обработка заявки: что сейчас делает торговая компания.
+enum OrderStatus {
+  received
+  matching
+  offer_partial
+  offer_ready
+  fulfillment
+  shipped
+  completed
+  cancelled
+}
+
+enum ItemStatus {
+  pending
+  matched
+  unavailable
+}
+
+enum InvoiceStatus {
+  issued
+  paid
+  void
+}
+
+enum EventKind {
+  status_changed
+  item_matched
+  item_unavailable
+  item_reset
+  invoice_issued
+  invoice_voided
+  invoice_paid
+}
+
+model Customer {
+  id          Int     @id @default(autoincrement())
+  name        String
+  inn         String
+  kpp         String?
+  address     String
+  email       String
+  isFictional Boolean @default(false)
+  note        String?
+  orders      Order[]
+}
+
+model Order {
+  id              Int          @id @default(autoincrement())
+  number          String       @unique
+  status          OrderStatus  @default(received)
+  currency        String       @default("RUB")
+  customerId      Int
+  customer        Customer     @relation(fields: [customerId], references: [id])
+  receivedAt      DateTime     @default(now())
+  cancelReason    String?
+  /// Ключ последнего применённого демо-сценария; сбрасывается при ручном изменении.
+  demoScenarioKey String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  items           OrderItem[]
+  invoices        Invoice[]
+  events          OrderEvent[]
+}
+
+/// Строка заявки: исходная позиция клиента и (после подбора) товар поставщика.
+model OrderItem {
+  id               Int           @id @default(autoincrement())
+  orderId          Int
+  order            Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position         Int
+  clientName       String
+  quantity         Decimal       @db.Decimal(12, 3)
+  unit             String
+  status           ItemStatus    @default(pending)
+  supplierName     String?
+  supplierSku      String?
+  /// Деньги храним в целых копейках.
+  unitPriceKopecks Int?
+  lineTotalKopecks Int?
+  shippingEta      String?
+  note             String?
+  invoiceLines     InvoiceLine[]
+
+  @@unique([orderId, position])
+}
+
+/// Счёт — документ: его строки зафиксированы на момент выставления.
+model Invoice {
+  id             Int           @id @default(autoincrement())
+  orderId        Int
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  number         String
+  status         InvoiceStatus @default(issued)
+  totalKopecks   Int
+  issuedAt       DateTime      @default(now())
+  paidAt         DateTime?
+  voidedAt       DateTime?
+  /// Номер счёта, который этот счёт заменил после изменения состава предложения.
+  replacesNumber String?
+  isTraining     Boolean       @default(false)
+  note           String?
+  lines          InvoiceLine[]
+
+  @@unique([orderId, number])
+}
+
+model InvoiceLine {
+  id               Int       @id @default(autoincrement())
+  invoiceId        Int
+  invoice          Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  orderItemId      Int
+  orderItem        OrderItem @relation(fields: [orderItemId], references: [id])
+  position         Int
+  name             String
+  sku              String?
+  quantity         Decimal   @db.Decimal(12, 3)
+  unit             String
+  unitPriceKopecks Int
+  lineTotalKopecks Int
+}
+
+/// Журнал заявки: смены статусов (по ним строится история для покупателя) и действия сотрудников.
+model OrderEvent {
+  id        Int          @id @default(autoincrement())
+  orderId   Int
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind      EventKind
+  status    OrderStatus?
+  message   String
+  createdAt DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}

@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm по умолчанию не запускает install-скрипты зависимостей.
+# Разрешаем только те, без которых проект не соберётся.
+allowBuilds:
+  prisma: true
+  '@prisma/engines': true
+  esbuild: true
+  '@nestjs/core': false
+  '@scarf/scarf': false
+
+permissions:
+  vue-router:
+    skills: false

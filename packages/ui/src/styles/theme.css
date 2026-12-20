@@ -1,0 +1,54 @@
+/*
+ * Общая тема кабинета и админки. Подключается после `@import "tailwindcss"`.
+ * Tailwind не сканирует пакеты из node_modules, поэтому компоненты UI регистрируем явно.
+ */
+@source "../";
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* Фирменный синий: основная кнопка, текущий этап, ссылки. */
+  --color-brand-50: #eff4ff;
+  --color-brand-100: #dce7ff;
+  --color-brand-200: #bfd2ff;
+  --color-brand-300: #93b2fd;
+  --color-brand-500: #3d6ef2;
+  --color-brand-600: #2755de;
+  --color-brand-700: #1f44b9;
+  --color-brand-800: #1d3b95;
+  --color-brand-900: #1b3272;
+
+  --color-canvas: #f3f5f8;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.05);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-slate-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

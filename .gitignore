@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+apps/api/src/generated/
+coverage/
+.vite/
+*.log
+.DS_Store
+
+# Скриншоты и снимки страниц при проверке в браузере
+.playwright-mcp/

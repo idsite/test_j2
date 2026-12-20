@@ -1,0 +1,77 @@
+name: cabinet
+
+# Запуск всего прототипа: docker compose up --build
+#   Кабинет покупателя  http://localhost:8080
+#   Админка             http://localhost:8081
+#   API и Swagger       http://localhost:3000/api/docs
+# Только БД для локальной разработки: docker compose up -d db
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cabinet
+      POSTGRES_PASSWORD: cabinet
+      POSTGRES_DB: cabinet
+    ports:
+      # 5433 на хосте, чтобы не конфликтовать с локальным PostgreSQL на 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cabinet -d cabinet"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://cabinet:cabinet@db:5432/cabinet?schema=public
+      PORT: "3000"
+      DEMO_MODE: "true"
+      MATERIALS_DIR: /repo/materials
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  client:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        APP: client
+        # Ссылка «Изменить вручную в админке» из демо-панели.
+        VITE_ADMIN_URL: http://localhost:8081
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  admin:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        APP: admin
+        # Ссылка «Кабинет покупателя» из карточки заявки.
+        VITE_CLIENT_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:

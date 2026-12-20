@@ -1,0 +1,29 @@
+{
+  "name": "cabinet",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "eslint .",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "pnpm --filter @cabinet/api db:deploy",
+    "db:seed": "pnpm --filter @cabinet/api db:seed",
+    "openapi": "pnpm --filter @cabinet/api openapi && pnpm --filter @cabinet/api-client generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vue-eslint-parser": "^10.5.1"
+  }
+}

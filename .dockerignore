@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.vite
+**/*.tsbuildinfo
+**/coverage
+apps/api/src/generated
+.git
+.env
+*.log
